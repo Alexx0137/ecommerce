@@ -93,7 +93,7 @@ class UserServiceTest {
 
         LoginResponse response = userService.login(request);
 
-        assertThat(response.accessToken()).isEqualTo("tok44en-de-prueba");
+        assertThat(response.accessToken()).isEqualTo("token-de-prueba");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(3600L);
     }
