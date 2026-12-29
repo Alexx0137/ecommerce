@@ -3,6 +3,8 @@ package com.ecommerce.modules.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.ecommerce.modules.user.dto.request.RegisterRequest;
+import com.ecommerce.modules.user.exception.EmailAlreadyRegisteredException;
 import com.ecommerce.modules.user.dto.request.LoginRequest;
 import com.ecommerce.modules.user.dto.response.LoginResponse;
 import com.ecommerce.modules.user.entity.User;
@@ -96,5 +100,18 @@ class UserServiceTest {
         assertThat(response.accessToken()).isEqualTo("token-de-prueba");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(3600L);
+    }
+
+    @Test
+    void registerConEmailDuplicadoLanzaExcepcionYNoGuarda() {
+        RegisterRequest request = new RegisterRequest("Test", "test@example.com", "Test1234!");
+
+        when(userRepository.existsByEmailAndDeletedAtIsNull("test@example.com"))
+            .thenReturn(true);
+
+        assertThatThrownBy(() -> userService.register(request))
+            .isInstanceOf(EmailAlreadyRegisteredException.class);
+
+        verify(userRepository, never()).save(any());
     }
 }
