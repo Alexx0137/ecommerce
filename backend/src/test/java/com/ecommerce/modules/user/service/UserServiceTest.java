@@ -1,5 +1,6 @@
 package com.ecommerce.modules.user.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.ecommerce.modules.user.dto.request.LoginRequest;
+import com.ecommerce.modules.user.dto.response.LoginResponse;
 import com.ecommerce.modules.user.entity.User;
 import com.ecommerce.modules.user.exception.InvalidCredentialsException;
 import com.ecommerce.modules.user.mapper.UserMapper;
@@ -71,5 +73,28 @@ class UserServiceTest {
             .isInstanceOf(InvalidCredentialsException.class);
 
         verify(passwordEncoder).matches(request.password(), user.getPasswordHash());
+    }
+
+    @Test
+    void loginCorrectoDevuelveElTokenDelJwtService() {
+        User user = User.builder()
+            .passwordHash("hash-real")
+            .build();
+
+        when(userRepository.findByEmailAndDeletedAtIsNull("a@example.com"))
+            .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test1234!", "hash-real"))
+            .thenReturn(true);
+        when(jwtService.generateToken(user))
+            .thenReturn("token-de-prueba");
+        when(jwtService.getExpirationSeconds())
+            .thenReturn(3600L);
+        LoginRequest request = new LoginRequest("a@example.com", "Test1234!");
+
+        LoginResponse response = userService.login(request);
+
+        assertThat(response.accessToken()).isEqualTo("tok44en-de-prueba");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresIn()).isEqualTo(3600L);
     }
 }
